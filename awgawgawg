@@ -1,0 +1,156 @@
+local lplr = game.Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local worldToViewportPoint = camera.worldToViewportPoint
+
+local DrawESP = true   -- Toggle ESP on/off
+local TeamCheck = true -- Toggle team check on/off
+
+local HeadOff = Vector3.new(0, 0.5, 0)
+local LegOff = Vector3.new(0,3,0)
+
+for _,v in pairs(game.Players:GetChildren()) do
+    if v ~= lplr then
+        -- Box ESP
+        local BoxOutline = Drawing.new("Square")
+        BoxOutline.Visible = false
+        BoxOutline.Color = Color3.new(0,0,0)
+        BoxOutline.Thickness = 3
+        BoxOutline.Transparency = 1
+        BoxOutline.Filled = false
+
+        local Box = Drawing.new("Square")
+        Box.Visible = false
+        Box.Color = Color3.new(1,1,1)
+        Box.Thickness = 1
+        Box.Transparency = 1
+        Box.Filled = false
+
+        -- Health ESP
+        local HealthOutline = Drawing.new("Square")
+        HealthOutline.Visible = false
+        HealthOutline.Color = Color3.new(0,0,0)
+        HealthOutline.Thickness = 2
+        HealthOutline.Filled = true
+        HealthOutline.Transparency = 1
+
+        local HealthBar = Drawing.new("Square")
+        HealthBar.Visible = false
+        HealthBar.Color = Color3.new(0,1,0)
+        HealthBar.Thickness = 1
+        HealthBar.Filled = true
+        HealthBar.Transparency = 1
+
+        -- Username ESP
+        local NameText = Drawing.new("Text")
+        NameText.Visible = false
+        NameText.Size = 14
+        NameText.Center = true
+        NameText.Outline = true
+        NameText.Color = Color3.new(1,1,1)
+        NameText.Text = v.Name
+
+        -- Distance ESP
+        local DistText = Drawing.new("Text")
+        DistText.Visible = false
+        DistText.Size = 13
+        DistText.Center = true
+        DistText.Outline = true
+        DistText.Color = Color3.new(0.8,0.8,0.8)
+
+        -- Update loop
+        game:GetService("RunService").RenderStepped:Connect(function()
+            if DrawESP then
+                -- Team check
+                if TeamCheck and lplr.Team == v.Team then
+                    -- Same team, hide ESP
+                    BoxOutline.Visible = false
+                    Box.Visible = false
+                    HealthOutline.Visible = false
+                    HealthBar.Visible = false
+                    NameText.Visible = false
+                    DistText.Visible = false
+                    return
+                end
+
+                if v.Character and v.Character:FindFirstChild("Humanoid") and v.Character:FindFirstChild("HumanoidRootPart") and v.Character.Humanoid.Health > 0 then
+                    local RootPart = v.Character.HumanoidRootPart
+                    local RootPosition, OnScreen = worldToViewportPoint(camera, RootPart.Position)
+                    local HeadPosition = worldToViewportPoint(camera, v.Character.Head.Position + HeadOff)
+                    local LegPosition = worldToViewportPoint(camera, RootPart.Position - LegOff)
+
+                    if OnScreen then
+                        local BoxHeight = HeadPosition.Y - LegPosition.Y
+                        local BoxWidth = 1000 / RootPosition.Z
+
+                        ----------------------
+                        -- Box ESP
+                        ----------------------
+                        BoxOutline.Size = Vector2.new(BoxWidth, BoxHeight)
+                        BoxOutline.Position = Vector2.new(RootPosition.X - BoxWidth / 2, RootPosition.Y - BoxHeight / 2)
+                        BoxOutline.Visible = true
+
+                        Box.Size = Vector2.new(BoxWidth, BoxHeight)
+                        Box.Position = Vector2.new(RootPosition.X - BoxWidth / 2, RootPosition.Y - BoxHeight / 2)
+                        Box.Visible = true
+
+                        ----------------------
+                        -- Health ESP
+                        ----------------------
+                        local Humanoid = v.Character.Humanoid
+                        local HealthPercent = math.clamp(Humanoid.Health / Humanoid.MaxHealth, 0, 1)
+
+                        local BarHeight = BoxHeight * HealthPercent
+                        local BarX = (RootPosition.X - BoxWidth / 2) - 6
+                        local BarY = (RootPosition.Y - BoxHeight / 2) + (BoxHeight - BarHeight)
+
+                        HealthOutline.Size = Vector2.new(4, BoxHeight)
+                        HealthOutline.Position = Vector2.new(BarX, RootPosition.Y - BoxHeight / 2)
+                        HealthOutline.Visible = true
+
+                        HealthBar.Size = Vector2.new(2, BarHeight)
+                        HealthBar.Position = Vector2.new(BarX + 1, BarY)
+                        HealthBar.Color = Color3.fromRGB(255 - (HealthPercent * 255), HealthPercent * 255, 0)
+                        HealthBar.Visible = true
+
+                        ----------------------
+                        -- Username ESP
+                        ----------------------
+                        NameText.Position = Vector2.new(RootPosition.X, LegPosition.Y + 15)
+                        NameText.Visible = true
+
+                        ----------------------
+                        -- Distance ESP
+                        ----------------------
+                        local distance = (lplr.Character and lplr.Character:FindFirstChild("HumanoidRootPart")) 
+                            and (lplr.Character.HumanoidRootPart.Position - RootPart.Position).Magnitude or 0
+
+                        DistText.Text = "[" .. math.floor(distance) .. "m]"
+                        DistText.Position = Vector2.new(RootPosition.X, LegPosition.Y)
+                        DistText.Visible = true
+                    else
+                        BoxOutline.Visible = false
+                        Box.Visible = false
+                        HealthOutline.Visible = false
+                        HealthBar.Visible = false
+                        NameText.Visible = false
+                        DistText.Visible = false
+                    end
+                else
+                    BoxOutline.Visible = false
+                    Box.Visible = false
+                    HealthOutline.Visible = false
+                    HealthBar.Visible = false
+                    NameText.Visible = false
+                    DistText.Visible = false
+                end
+            else
+                BoxOutline.Visible = false
+                Box.Visible = false
+                HealthOutline.Visible = false
+                HealthBar.Visible = false
+                NameText.Visible = false
+                DistText.Visible = false
+            end
+        end)
+    end
+end
